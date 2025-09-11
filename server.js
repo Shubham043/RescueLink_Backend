@@ -5,10 +5,23 @@ import cors from "cors";
 import http from "http";
 import { Server } from "socket.io";
 import { initSocket } from "./sockets/sockethandler.js";
+import rateLimit from 'express-rate-limit';
+import helmet from "helmet";
+import morgan from "morgan";
+import compression from "compression";
 
 const app = express();
 app.use(express.json());
+app.use(helmet());
+app.use(morgan("dev"));
+app.use(compression());
+const sosLimiter = rateLimit({
+  windowMs: 60 * 1000, 
+  max: 5,             
+  message: "Too many SOS requests, please wait a bit."
+});
 
+// app.use(globalLimiter);
 
 const server = http.createServer(app);
 
@@ -31,7 +44,7 @@ connectDB().then(() => {
 });
 
 // Routes
-app.use("/api", AlertRoutes);
+app.use("/api",sosLimiter, AlertRoutes);
 
 // Test route
 app.get("/", (req, res) => {
