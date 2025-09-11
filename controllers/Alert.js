@@ -1,9 +1,24 @@
 import Alert from "../models/Alert.js";
 import { getIO } from "../sockets/sockethandler.js";
-
+import Joi from "joi";
 export const sendSos = async(req,res)=>{
     try {
         const { phoneNumber, username, emergencyType, message, nearestLandmark, latitude, longitude } = req.body;
+     const schema = Joi.object({
+      phoneNumber: Joi.string()
+        .pattern(/^[6-9]\d{9}$/)
+        .required()
+        .messages({
+          "string.pattern.base": "Phone number must be a valid 10-digit Indian number",
+        }),
+      latitude: Joi.number().min(-90).max(90).required(),
+      longitude: Joi.number().min(-180).max(180).required(),
+    });
+const { error } = schema.validate({ phoneNumber, latitude, longitude });
+
+if (error) {
+  return res.status(400).json({ error: error.details[0].message });
+}
         const newAlert = new Alert({
              phoneNumber,
             username,
