@@ -48,7 +48,7 @@ export const sendSos = asyncHandler(async (req, res) => {
 
   const io = getIO();
   io.emit("newAlert", { newAlert: savedAlert });
-
+  
   res.status(201).json({
     message: "Alert created successfully!",
     alert: savedAlert,
@@ -77,6 +77,23 @@ export const getLocation = asyncHandler(async (req, res) => {
     count: alerts.length,
     data: alerts,
   });
+});
+
+export const getAlertById = asyncHandler(async (req, res) => {
+  const { id } = req.params;
+ 
+  if (!isValidObjectId(id)) {
+    return res.status(400).json({ success: false, message: "Invalid alert ID" });
+  }
+ 
+  const alert = await Alert.findById(id)
+    .populate("acceptedBy", "username email phone");
+ 
+  if (!alert) {
+    return res.status(404).json({ success: false, message: "Alert not found" });
+  }
+ 
+  res.status(200).json({ success: true, data: alert });
 });
 
 // ─── ACCEPT EMERGENCY ─────────────────────────────────────────────────────────
@@ -155,12 +172,16 @@ export const acceptEmergency = asyncHandler(async (req, res) => {
     - Real-time update is the whole point of this app
   */
   const io = getIO();
-  io.emit("alertAccepted", {
-    alertId: alert._id,
-    acceptedBy: alert.acceptedBy,
-    status: alert.status,
-  });
-
+ io.to(`alert:${alert._id}`).emit("alertAccepted", {    
+  alertId: alert._id,
+  acceptedBy: alert.acceptedBy,
+  status: alert.status,
+});
+io.emit("alertStatusChanged", {                         
+  alertId: alert._id,
+  status: "acknowledged",
+  acceptedBy: alert.acceptedBy,
+});
   res.status(200).json({
     success: true,
     message: "Emergency accepted successfully",
@@ -228,10 +249,14 @@ export const resolveEmergency = asyncHandler(async (req, res) => {
   }
 
   const io = getIO();
-  io.emit("alertResolved", {
-    alertId: alert._id,
-    resolvedAt: alert.resolvedAt,
-  });
+   io.to(`alert:${alert._id}`).emit("alertResolved", {    // victim's tracking page
+  alertId: alert._id,
+  resolvedAt: alert.resolvedAt,
+});
+io.emit("alertStatusChanged", {                         // all rescuer dashboards
+  alertId: alert._id,
+  status: "resolved",
+});
 
   res.status(200).json({
     success: true,

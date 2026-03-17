@@ -1,5 +1,5 @@
 import express from "express";
-import { sendSos, getLocation, acceptEmergency, resolveEmergency } from "../controllers/alert.controller.js";
+import { sendSos, getLocation, acceptEmergency, resolveEmergency,getAlertById } from "../controllers/alert.controller.js";
 import { protect } from "../middleware/auth.middleware.js";
 
 const router = express.Router();
@@ -18,7 +18,7 @@ const router = express.Router();
 // Public — no auth needed
 router.post("/", sendSos);
 router.get("/", getLocation);
-
+router.get("/:id", getAlertById);
 // Protected — rescuer must be logged in
 router.patch("/:id/accept", protect, acceptEmergency);
 router.patch("/:id/resolve", protect, resolveEmergency);
